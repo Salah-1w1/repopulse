@@ -1,0 +1,6 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+model Repository { id BigInt @id @default(autoincrement()); owner String; name String; providerId String @unique; workflowRuns WorkflowRun[]; @@unique([owner,name]) }
+model WorkflowRun { id BigInt @id @default(autoincrement()); repositoryId BigInt; providerRunId String; latestAttemptNumber Int; repository Repository @relation(fields:[repositoryId],references:[id],onDelete:Cascade); attempts RunAttempt[]; @@unique([repositoryId,providerRunId]); @@index([repositoryId]) }
+model RunAttempt { id BigInt @id @default(autoincrement()); workflowRunId BigInt; attemptNumber Int; jobs WorkflowJob[]; workflowRun WorkflowRun @relation(fields:[workflowRunId],references:[id],onDelete:Cascade); @@unique([workflowRunId,attemptNumber]); @@index([workflowRunId,attemptNumber]) }
+model WorkflowJob { id BigInt @id @default(autoincrement()); runAttemptId BigInt; providerJobId String; name String; conclusion String?; runAttempt RunAttempt @relation(fields:[runAttemptId],references:[id],onDelete:Cascade); @@unique([runAttemptId,providerJobId]); @@index([runAttemptId,name]) }
