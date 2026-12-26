@@ -6,7 +6,12 @@ jobs:
     services:
       postgres:
         image: postgres:16-alpine
-        env: { POSTGRES_USER: repopulse, POSTGRES_PASSWORD: repopulse_dev, POSTGRES_DB: repopulse }
+        env:
+          {
+            POSTGRES_USER: repopulse,
+            POSTGRES_PASSWORD: repopulse_dev,
+            POSTGRES_DB: repopulse,
+          }
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U repopulse -d repopulse"
@@ -17,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm install
+      - run: npm ci
       - run: npm run db:generate
       - run: npm run db:migrate
       - run: npm run lint
@@ -25,3 +30,33 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Smoke test API health with database
+        run: |
+          npm run start -w @repopulse/api &
+          server_pid=$!
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:3000/api/v1/health | grep -q '"database":"ready"'; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          kill "$server_pid" 2>/dev/null || true
+          wait "$server_pid" 2>/dev/null || true
+          test "$ready" -eq 1
+      - name: Smoke test built web shell
+        run: |
+          npm run preview -w @repopulse/web &
+          preview_pid=$!
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:4173/ | grep -q '<div id="root"></div>'; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          kill "$preview_pid" 2>/dev/null || true
+          wait "$preview_pid" 2>/dev/null || true
+          test "$ready" -eq 1
