@@ -1,0 +1,12 @@
+CREATE TABLE "Repository" ("id" BIGSERIAL PRIMARY KEY,"owner" TEXT NOT NULL,"name" TEXT NOT NULL,"providerId" BIGINT NOT NULL,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL);
+CREATE UNIQUE INDEX "Repository_providerId_key" ON "Repository"("providerId");
+CREATE UNIQUE INDEX "Repository_owner_name_key" ON "Repository"("owner","name");
+CREATE TABLE "WorkflowRun" ("id" BIGSERIAL PRIMARY KEY,"repositoryId" BIGINT NOT NULL,"providerRunId" BIGINT NOT NULL,"workflowId" BIGINT NOT NULL,"workflowName" TEXT NOT NULL,"latestAttemptNumber" INTEGER NOT NULL,"status" TEXT NOT NULL,"conclusion" TEXT,"branch" TEXT,"event" TEXT,"commitSha" TEXT,"startedAt" TIMESTAMP(3),"completedAt" TIMESTAMP(3),"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL,CONSTRAINT "WorkflowRun_repositoryId_fkey" FOREIGN KEY ("repositoryId") REFERENCES "Repository"("id") ON DELETE CASCADE);
+CREATE UNIQUE INDEX "WorkflowRun_repositoryId_providerRunId_key" ON "WorkflowRun"("repositoryId","providerRunId");
+CREATE INDEX "WorkflowRun_repositoryId_startedAt_idx" ON "WorkflowRun"("repositoryId","startedAt");
+CREATE TABLE "RunAttempt" ("id" BIGSERIAL PRIMARY KEY,"workflowRunId" BIGINT NOT NULL,"attemptNumber" INTEGER NOT NULL,"status" TEXT NOT NULL,"conclusion" TEXT,"startedAt" TIMESTAMP(3),"completedAt" TIMESTAMP(3),"updatedAtProvider" TIMESTAMP(3),"jobsFetchedAt" TIMESTAMP(3),"jobsComplete" BOOLEAN NOT NULL DEFAULT FALSE,CONSTRAINT "RunAttempt_workflowRunId_fkey" FOREIGN KEY ("workflowRunId") REFERENCES "WorkflowRun"("id") ON DELETE CASCADE);
+CREATE UNIQUE INDEX "RunAttempt_workflowRunId_attemptNumber_key" ON "RunAttempt"("workflowRunId","attemptNumber");
+CREATE INDEX "RunAttempt_workflowRunId_attemptNumber_idx" ON "RunAttempt"("workflowRunId","attemptNumber");
+CREATE TABLE "WorkflowJob" ("id" BIGSERIAL PRIMARY KEY,"runAttemptId" BIGINT NOT NULL,"providerJobId" BIGINT NOT NULL,"name" TEXT NOT NULL,"status" TEXT NOT NULL,"conclusion" TEXT,"startedAt" TIMESTAMP(3),"completedAt" TIMESTAMP(3),CONSTRAINT "WorkflowJob_runAttemptId_fkey" FOREIGN KEY ("runAttemptId") REFERENCES "RunAttempt"("id") ON DELETE CASCADE);
+CREATE UNIQUE INDEX "WorkflowJob_runAttemptId_providerJobId_key" ON "WorkflowJob"("runAttemptId","providerJobId");
+CREATE INDEX "WorkflowJob_runAttemptId_name_idx" ON "WorkflowJob"("runAttemptId","name");
